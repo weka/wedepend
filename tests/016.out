@@ -1,0 +1,26 @@
+call	_	rangeFn
+ref	_	rangeFn
+ifaceref	rangeFn
+ctferef	rangeFn	decl	_
+call	_unittest	runtimeOnly
+ref	_unittest	runtimeOnly
+ref	_unittest	k
+declares	e	enum
+call	_	declRoot
+ref	_	declRoot
+ifaceref	declRoot
+ctferef	declRoot	decl	_
+ref	_	k
+ifaceref	k
+ctferef	k	decl	_
+declares	f	plain
+call	f	highFn
+ref	f	highFn
+ctferef	highFn	body	f
+call	f	bodyCall
+ref	f	bodyCall
+ref	f	i
+call	f	bodyRoot
+ref	f	bodyRoot
+ctferef	bodyRoot	body	f
+ctferef	i	body	f
