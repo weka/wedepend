@@ -24,3 +24,9 @@ call	f	bodyRoot
 ref	f	bodyRoot
 ctferef	bodyRoot	body	f
 ctferef	i	body	f
+ifaceref	safe
+declares	inlineKept	inline
+ifaceref	safe
+ref	inlineKept	x
+declares	inlineStatement	plain
+ref	inlineStatement	x

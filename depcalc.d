@@ -279,7 +279,7 @@ class ScopeInfoVisitor : ASTVisitor {
     //   struct, class, interface, union → preserved in .di (must be in Bazel deps)
     // The name field is the enclosing decl name, or "_" for anonymous
     // (e.g. raw blocks, unittests).
-    // bodyKind, for kind=="func": "tmpl" | "autoret" | "plain". hdrgen keeps a
+    // bodyKind, for kind=="func": "tmpl" | "autoret" | "inline" | "plain". hdrgen keeps a
     // function body in the .di when the function is a template or has an
     // inferred return type, and drops it otherwise — so imports written inside
     // the body only reach consumers in the first two cases. Empty for
@@ -663,6 +663,7 @@ class ScopeInfoVisitor : ASTVisitor {
         // An inferred return type shows up as a null returnType; libdparse's
         // hasAuto is not set for a plain `auto f()`, so it cannot be used here.
         const isAutoRet = node.returnType is null;
+        const isInline = inlineAttr || colonInline;
         const topLevel = isFileScope;
         if (topLevel) {
             // proto: a body-less declaration (`void f(int);`) — nothing to
@@ -671,6 +672,8 @@ class ScopeInfoVisitor : ASTVisitor {
             if (isTemplate) emitDeclares(node.name.text, "tmpl");
             else if (isProto) emitDeclares(node.name.text, "proto");
             else if (isAutoRet) emitDeclares(node.name.text, "autoret");
+            // hdrgen keeps this body too, so CTFE naming it needs only the .di.
+            else if (isInline) emitDeclares(node.name.text, "inline");
             else emitDeclares(node.name.text, "plain");
         } else {
             // Nested function (e.g. a CTFE-string-generator method inside a
@@ -681,7 +684,6 @@ class ScopeInfoVisitor : ASTVisitor {
             if (topLevel) output.writefln("template\t%s", node.name.text);
             templateStack ~= node.name.text;
         }
-        const isInline = inlineAttr || colonInline;
         containerStack ~= Container("func", node.name.text,
                                     isTemplate ? "tmpl" : (isAutoRet ? "autoret" : (isInline ? "inline" : "plain")));
         const savedInlineAttr = inlineAttr;
