@@ -297,7 +297,8 @@ class ScopeInfoVisitor : ASTVisitor {
     int bodyDepth;
 
     // Depth of enclosing CTFE-root contexts (see visitCtfe): enum member
-    // initializers, static if/assert/foreach, template value arguments,
+    // initializers, static if conditions, static assert, static foreach
+    // ranges, template value arguments,
     // mixin(...) arguments, UDA arguments, pragma arguments, static array
     // dimensions, and module-level/static/immutable variable initializers.
     // Independent of bodyDepth — a CTFE root can appear INSIDE a function
@@ -382,12 +383,9 @@ class ScopeInfoVisitor : ASTVisitor {
 
     // Runs `node` with ctfeDepth incremented for its duration — used by every
     // CTFE-root context (see ctfeDepth's doc comment). Visits the WHOLE node
-    // (not just its value sub-expression): for constructs with both a
-    // compile-time-evaluated part and an ordinary body (static if/foreach),
-    // this over-includes the body in ctfeDepth rather than precisely
-    // isolating the condition/range expression — deliberate, matching the
-    // plan's conservative bias (over-tagging a ctferef is safe; missing one
-    // risks under-un-headering a file the CTFE walk actually needs raw).
+    // (not just its value sub-expression), so a caller whose construct also has
+    // an ordinary body must pass only the compile-time part (static if passes
+    // its condition, static foreach its range).
     private void visitCtfe(const BaseNode node) {
         if (node is null) return;
         ctfeDepth++;
@@ -932,20 +930,28 @@ class ScopeInfoVisitor : ASTVisitor {
         visitCtfe(node);
     }
 
-    // static foreach, declaration position (module/aggregate scope) — e.g.
-    // `static foreach (i; 0 .. N) { ... }` as a declaration. Foreach!true and
-    // Foreach!false (ForeachStatement) are distinct D types from the same
-    // template, so this doesn't collide with ordinary runtime foreach.
-    // Whole construct (range expression AND generated body) is wrapped for
-    // simplicity — see visitCtfe's doc comment on the conservative bias.
+    // static foreach: only the range is a CTFE root. The body is stamped out as
+    // ordinary declarations/statements (a unittest in it is runtime code), and
+    // CTFE roots inside it tag themselves.
     override void visit(const StaticForeachDeclaration node) {
-        visitCtfe(node);
+        visitStaticForeachHead(node);
+        foreach (d; node.declarations) {
+            if (d !is null) this.visit(d);
+        }
     }
 
-    // static foreach, statement position (inside a function body) — wraps an
-    // ordinary ForeachStatement; same conservative whole-construct wrapping.
     override void visit(const StaticForeachStatement node) {
-        visitCtfe(node);
+        const loop = node.foreachStatement;
+        if (loop is null) return;
+        visitStaticForeachHead(loop);
+        if (loop.declarationOrStatement !is null) this.visit(loop.declarationOrStatement);
+    }
+
+    private void visitStaticForeachHead(F)(const F node) {
+        if (node.foreachType !is null) this.visit(node.foreachType);
+        if (node.foreachTypeList !is null) this.visit(node.foreachTypeList);
+        visitCtfe(node.low);
+        visitCtfe(node.high);
     }
 
     // Template VALUE argument (as opposed to a type argument) in an

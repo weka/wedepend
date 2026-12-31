@@ -1,0 +1,11 @@
+module sf;
+static foreach (k; rangeFn()) {
+    unittest { runtimeOnly(k); }
+    enum e = declRoot(k);
+}
+void f() {
+    static foreach (i; 0 .. highFn()) {
+        bodyCall(i);
+        static assert(bodyRoot(i));
+    }
+}
