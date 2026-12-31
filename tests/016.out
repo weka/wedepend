@@ -24,3 +24,20 @@ call	f	bodyRoot
 ref	f	bodyRoot
 ctferef	bodyRoot	body	f
 ctferef	i	body	f
+ifaceref	safe
+declares	inlineKept	inline
+ifaceref	safe
+ref	inlineKept	x
+declares	inlineStatement	plain
+ref	inlineStatement	x
+declares	g	plain
+call	g	runtimeInit
+ref	g	runtimeInit
+call	g	staticInit
+ref	g	staticInit
+ctferef	staticInit	body	g
+declares	m	var
+call	_	moduleInit
+ref	_	moduleInit
+ifaceref	moduleInit
+ctferef	moduleInit	decl	_
