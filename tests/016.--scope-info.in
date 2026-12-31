@@ -12,3 +12,8 @@ void f() {
 pragma(inline, true) @safe
 int inlineKept(int x) { return x; }
 int inlineStatement(int x) { pragma(inline, true); return x; }
+void g() {
+    immutable r = runtimeInit();
+    static immutable s = staticInit();
+}
+immutable m = moduleInit();

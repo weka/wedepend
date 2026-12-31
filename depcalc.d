@@ -815,7 +815,8 @@ class ScopeInfoVisitor : ASTVisitor {
     // Module-level (or explicitly static/immutable at any depth) variable
     // declaration(s) — `int x, y;`, `immutable int x = f();`. Each declarator
     // is its own top-level symbol. The initializer is a CTFE root when it's
-    // module-scope or carries a static/immutable storage class (a local
+    // module-scope, static, or an aggregate-scope immutable. A function-local
+    // non-static immutable is initialized at runtime. (A local
     // `static immutable x = ctfeExpr();` inside an ordinary function is still
     // evaluated at compile time even though the function itself is runtime).
     // A typed manifest constant (`enum ulong X = ...;`) parses as a
@@ -828,7 +829,7 @@ class ScopeInfoVisitor : ASTVisitor {
         const isEnum = hasStorageClass(node.storageClasses, "enum") || pendingEnumAttr;
         const ctfeInit = topLevel || isEnum
             || hasStorageClass(node.storageClasses, "static")
-            || hasStorageClass(node.storageClasses, "immutable");
+            || (bodyDepth == 0 && hasStorageClass(node.storageClasses, "immutable"));
         if (node.type !is null) this.visit(node.type);
         foreach (d; node.declarators) {
             if (d is null) continue;
@@ -863,7 +864,7 @@ class ScopeInfoVisitor : ASTVisitor {
         const isEnum = hasStorageClass(node.storageClasses, "enum") || pendingEnumAttr;
         const ctfeInit = topLevel || isEnum
             || hasStorageClass(node.storageClasses, "static")
-            || hasStorageClass(node.storageClasses, "immutable");
+            || (bodyDepth == 0 && hasStorageClass(node.storageClasses, "immutable"));
         foreach (part; node.parts) {
             if (part is null) continue;
             const isTmpl = part.templateParameters !is null;
